@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Valentine Catch Game 💖</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+        font-family: "Comic Sans MS", Arial, sans-serif;
+        background: linear-gradient(135deg, #ff9acb, #ff6fa8, #ffb3d9);
+        overflow: hidden;
+        height: 100vh;
+        color: white;
+    }
+
+    .screen {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        background: rgba(255, 182, 193, 0.85);
+        backdrop-filter: blur(6px);
+        text-align: center;
+        padding: 20px;
+        transition: opacity .5s ease;
+        z-index: 10;
+    }
+
+    .hidden { opacity: 0; pointer-events: none; }
+    .visible { opacity: 1; pointer-events: auto; }
+
+    h1, h2 { text-shadow: 2px 2px 5px #d6006f; }
+
+    h1 { font-size: 2.8rem; margin-bottom: 15px; }
+    h2 { font-size: 2.4rem; margin-bottom: 15px; }
+
+    p { font-size: 1.2rem; margin-bottom: 20px; }
+
+    .btn {
+        background: #ff1a75;
+        color: white;
+        padding: 14px 32px;
+        border-radius: 16px;
+        font-size: 1.4rem;
+        border: none;
+        cursor: pointer;
+        box-shadow: 0 0 12px #ff4da6;
+        transition: .15s ease;
+    }
+
+    .btn:hover { background: #e6005c; transform: scale(1.05); }
+
+    #gameArea {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        z-index: 1;
+    }
+
+    #basket {
+        position: absolute;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        font-size: 3.5rem;
+        user-select: none;
+        pointer-events: none;
+    }
+
+    .heart {
+        position: absolute;
+        font-size: 2.5rem;
+        animation: fall 3s linear forwards;
+        pointer-events: none;
+    }
+
+    @keyframes fall {
+        from { top: -60px; }
+        to { top: 100vh; }
+    }
+
+    #score {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        font-size: 1.4rem;
+        z-index: 5;
+        text-shadow: 1px 1px 3px #b30059;
+    }
+
+    .sparkle {
+        position: absolute;
+        font-size: 1.5rem;
+        animation: sparkleFade 1s ease-out forwards;
+        pointer-events: none;
+    }
+
+    @keyframes sparkleFade {
+        from { opacity: 1; transform: scale(1); }
+        to { opacity: 0; transform: scale(2); }
+    }
+
+    /* 💗 Pink glow effect */
+    .glowText {
+        text-shadow: 0 0 10px #ff4da6, 0 0 20px #ff80bf, 0 0 30px #ffb3d9;
+    }
+</style>
+</head>
+<body>
+
+<!-- SPARKLY SOUND ONLY -->
+<audio id="catchSound" src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_7f3f3e6e65.mp3?filename=correct-2-46134.mp3"></audio>
+
+<!-- START SCREEN -->
+<div id="startScreen" class="screen visible">
+    <h1>💘 Valentine Catch 💘</h1>
+    <p>Catch 10 falling hearts to unlock your surprise!</p>
+    <button id="startBtn" class="btn">Start</button>
+</div>
+
+<!-- GAME AREA -->
+<div id="gameArea">
+    <div id="score">Hearts: 0 / 10</div>
+    <div id="basket">🧺</div>
+</div>
+
+<!-- WIN SCREEN -->
+<div id="winScreen" class="screen hidden">
+    <h2 class="glowText">you did it blue ! :D 💖🧁✨</h2>
+    <p class="glowText">good job cupcake 💗</p>
+    <p class="glowText">Happy Valentine’s Day 💌🌸💗</p>
+    <a class="btn" href="https://youtu.be/2cTjzvtHWHI" target="_blank">Your surprise 💕</a>
+</div>
+
+<script>
+const startScreen = document.getElementById("startScreen");
+const winScreen = document.getElementById("winScreen");
+const startBtn = document.getElementById("startBtn");
+
+const gameArea = document.getElementById("gameArea");
+const basket = document.getElementById("basket");
+const scoreText = document.getElementById("score");
+const catchSound = document.getElementById("catchSound");
+
+let score = 0;
+let running = false;
+
+startBtn.onclick = () => {
+    startScreen.classList.add("hidden");
+    startScreen.classList.remove("visible");
+    startGame();
+};
+
+function startGame() {
+    running = true;
+    score = 0;
+    scoreText.textContent = "Hearts: 0 / 10";
+    spawnHeart();
+}
+
+function spawnHeart() {
+    if (!running) return;
+
+    const heart = document.createElement("div");
+    heart.classList.add("heart");
+    heart.textContent = "💗";
+    heart.style.left = Math.random() * (window.innerWidth - 40) + "px";
+    gameArea.appendChild(heart);
+
+    const check = setInterval(() => {
+        const h = heart.getBoundingClientRect();
+        const b = basket.getBoundingClientRect();
+
+        if (
+            h.bottom >= b.top &&
+            h.left <= b.right &&
+            h.right >= b.left
+        ) {
+            catchSound.volume = 0.3;
+            catchSound.currentTime = 0;
+            catchSound.play().catch(()=>{});
+
+            sparkle(h.left, h.top);
+            heart.remove();
+            clearInterval(check);
+
+            score++;
+            scoreText.textContent = `Hearts: ${score} / 10`;
+
+            if (score >= 10) {
+                endGame();
+                return;
+            }
+        }
+
+        if (h.top > window.innerHeight) {
+            heart.remove();
+            clearInterval(check);
+        }
+    }, 30);
+
+    setTimeout(spawnHeart, 900);
+}
+
+function sparkle(x, y) {
+    const s = document.createElement("div");
+    s.classList.add("sparkle");
+    s.textContent = "✨";
+    s.style.left = x + "px";
+    s.style.top = y + "px";
+    gameArea.appendChild(s);
+    setTimeout(() => s.remove(), 1000);
+}
+
+gameArea.addEventListener("touchmove", e => {
+    basket.style.left = (e.touches[0].clientX - 30) + "px";
+});
+
+document.addEventListener("mousemove", e => {
+    basket.style.left = (e.clientX - 30) + "px";
+});
+
+function endGame() {
+    running = false;
+
+    winScreen.classList.remove("hidden");
+    winScreen.classList.add("visible");
+}
+</script>
+
+</body>
+</html>
